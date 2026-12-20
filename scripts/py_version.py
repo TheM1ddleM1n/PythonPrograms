@@ -1,7 +1,7 @@
-import urllib.request
-import urllib.error
 import json
 import re
+import urllib.error
+import urllib.request
 from datetime import date, datetime
 from typing import NamedTuple
 
@@ -11,6 +11,8 @@ TABLE_START = "<!-- PYTHON_VERSIONS_START -->"
 TABLE_END = "<!-- PYTHON_VERSIONS_END -->"
 MIN_VERSION = (3, 11)
 UPCOMING_EOL_MONTHS = 12
+
+BADGE_URL = "https://img.shields.io/badge/Status-{}-{}?style=for-the-badge"
 
 
 class ParsedDates(NamedTuple):
@@ -97,16 +99,22 @@ def months_until_eol_display(eol_date, is_eol, today):
     return f"⏳ {months_between(today, eol_date)}mo"
 
 
-def status_badge(is_eol, is_recommended, is_latest, support_end, today):
+def badge(label, colour):
+    return f"![Status]({BADGE_URL.format(label, colour)})"
+
+
+def status_badge(is_eol, is_recommended, is_latest, eol_date, support_end, today):
     if is_eol:
-        return "![Status](https://img.shields.io/badge/Status-Stop_Using-red?style=for-the-badge)"
+        return badge("Stop_Using", "red")
     if is_recommended:
-        return "![Status](https://img.shields.io/badge/Status-Recommended-brightgreen?style=for-the-badge)"
+        return badge("Recommended", "brightgreen")
     if is_latest:
-        return "![Status](https://img.shields.io/badge/Status-Latest-blue?style=for-the-badge)"
+        return badge("Latest", "blue")
+    if eol_date is not None and months_between(today, eol_date) <= UPCOMING_EOL_MONTHS:
+        return badge("Migrate_Soon", "orange")
     if support_end is not None and support_end <= today:
-        return "![Status](https://img.shields.io/badge/Status-Migrate_Soon-orange?style=for-the-badge)"
-    return "![Status](https://img.shields.io/badge/Status-Migrate_Soon-orange?style=for-the-badge)"
+        return badge("Security_Only", "yellow")
+    return badge("Supported", "brightgreen")
 
 
 def bugfix_display(support_end, is_eol):
@@ -131,7 +139,12 @@ def format_row(entry, recommended_cycle, latest_cycle, today, parsed):
     patch_col = latest_patch_display(latest_patch, latest_release_date, today)
     months_col = months_until_eol_display(parsed.eol_date, parsed.is_eol, today)
     status_col = status_badge(
-        parsed.is_eol, is_recommended, is_latest, parsed.support_end, today
+        parsed.is_eol,
+        is_recommended,
+        is_latest,
+        parsed.eol_date,
+        parsed.support_end,
+        today,
     )
 
     return f"| {cycle} | {age_col} | {bugfix_col} | {patch_col} | {months_col} | {status_col} |"
@@ -195,8 +208,7 @@ def build_table(versions):
 
     lines = [
         f"> **Recommended: Python {notable.recommended_cycle}** — stable, fully supported, and widely compatible with modern libraries. "
-        f"**{notable.latest_cycle}** is available if you want the latest but may have rough edges in some packages. "
-        f"And it might not work on all computers",
+        f"**{notable.latest_cycle}** is available if you want the latest, but it may have rough edges in some packages and might not work on all computers.",
         "",
         "Each Python version gets ~2 years of full bug-fix releases, then ~3 years of security-only patches, for a total of 5 years of support. After that it's EOL — no more patches, ever.",
         "",
