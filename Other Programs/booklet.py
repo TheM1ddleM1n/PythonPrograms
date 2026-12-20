@@ -1,5 +1,5 @@
-from datetime import date
 import random
+from datetime import date
 
 
 def ordinal(n):
@@ -8,10 +8,17 @@ def ordinal(n):
     if n % 10 == 1:
         return f"{n}st"
     if n % 10 == 2:
-        return f"{n}nd" # codespell:ignore nd
+        return f"{n}nd"  # codespell:ignore nd
     if n % 10 == 3:
         return f"{n}rd"
     return f"{n}th"
+
+
+def birthday_in_year(year, month, day):
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return date(year, 3, 1)
 
 
 def birthday_program():
@@ -36,9 +43,9 @@ def birthday_program():
             age = today.year - y - ((today.month, today.day) < (m, d))
             days_alive = (today - birth).days
 
-            next_bday = date(today.year, m, d)
+            next_bday = birthday_in_year(today.year, m, d)
             if next_bday < today:
-                next_bday = date(today.year + 1, m, d)
+                next_bday = birthday_in_year(today.year + 1, m, d)
 
             days_until = (next_bday - today).days
 
@@ -48,7 +55,7 @@ def birthday_program():
             print("That is", days_alive * 24, "hours")
 
             if days_until == 0:
-                print(f"\n🎈 Happy {ordinal(age)} birthday! 🎈")
+                print(f"\nHappy {ordinal(age)} birthday!")
             else:
                 print("\nYour next birthday is in:", days_until, "days")
             break
