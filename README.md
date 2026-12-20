@@ -20,7 +20,7 @@
 ## Python Version Lifecycle
 
 <!-- PYTHON_VERSIONS_START -->
-> **Recommended: Python 3.14** — stable, fully supported, and widely compatible with modern libraries. **3.15** is available if you want the latest but may have rough edges in some packages. And it might not work on all computers
+> **Recommended: Python 3.14** — stable, fully supported, and widely compatible with modern libraries. **3.15** is available if you want the latest, but it may have rough edges in some packages and might not work on all computers.
 
 Each Python version gets ~2 years of full bug-fix releases, then ~3 years of security-only patches, for a total of 5 years of support. After that it's EOL — no more patches, ever.
 
@@ -43,25 +43,47 @@ Full schedule: [devguide.python.org/versions](https://devguide.python.org/versio
 
 ---
 
+## Project Structure
+
+| Folder | Contents |
+|--------|----------|
+| `Number/` | Number games, calculators, dice, date and time scripts |
+| `Other Programs/` | Finance tracker, loops, strings, dictionaries, birthday and country games |
+| `system/` | File sorter, weather, web scraper, password tool, encryption tool, Snake and more |
+| `scripts/` | Automation used by the repository (Python version table updater) |
+| `.github/` | CI workflows and Dependabot config |
+
+---
+
 ## Quick Start Guide
 
-### Run Locally via command 
+### Run Locally via command
 ```bash
 # Clone the repository
 git clone https://github.com/TheM1ddleM1n/PythonPrograms.git
 cd PythonPrograms
 
-# Install dependencies (optional, most scripts have minimal deps)
-pip install -r requirements.txt  # if available
-
 # Run any program
 python Number/numbergame.py
-python Other\ Programs/TerminalQuizShowdown.py
-python Dice/RollTheDice.py
+python Other\ Programs/Loops.py
+python Number/dice.py
+```
+
+### Dependencies
+Most scripts only use the standard library. A few need extra packages:
+
+| Script | Package |
+|--------|---------|
+| `system/SnakeyGame.py` | `pygame` |
+| `system/passchecker.py` | `requests` |
+
+```bash
+pip install pygame requests
 ```
 
 ### Run in Browser
-No Python installed? Or having problems running Python? No problem!  
+No Python installed? Or having problems running Python? No problem!
+
 Use [**Coddy**](https://coddy.tech/playground/python) to run any script directly in your browser.
 
 ---
@@ -81,7 +103,7 @@ Use [**Coddy**](https://coddy.tech/playground/python) to run any script directly
 
 | Metric | Status | Details |
 |--------|--------|---------|
-| **Linting** | Ruff | Error checking & best practices |
+| **Linting** | Ruff | Error checking (syntax and undefined names) |
 | **Spell Check** | Codespell | Documentation accuracy |
 | **Dependencies** | Dependabot | Auto-updates GitHub Actions weekly |
 
@@ -89,7 +111,8 @@ Use [**Coddy**](https://coddy.tech/playground/python) to run any script directly
 
 ## Feedback & Contributions
 
-Got ideas, issues, or improvements?  
+Got ideas, issues, or improvements?
+
 Feel free to open a **PR** or **issue**, and I'll get back to you as soon as possible!
 
 ### How to Contribute
@@ -107,5 +130,5 @@ This project is open source and available under MIT.
 
 ---
 
-> _"Code. Test. Improve. Repeat."_  
+> _"Code. Test. Improve. Repeat."_
 > — **TheM1ddleM1n**
