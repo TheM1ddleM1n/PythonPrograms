@@ -85,6 +85,7 @@ pip install pygame requests
 No Python installed? Or having problems running Python? No problem!
 
 Use [**Coddy**](https://coddy.tech/playground/python) to run any script directly in your browser.
+You can also use [Tkinter](https://www.online-python.com/tkinter) :D
 
 ---
 
