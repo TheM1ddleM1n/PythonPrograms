@@ -1,6 +1,6 @@
+import os
 import random
 import time
-import os
 
 COUNTRIES_NORMAL = [
     ("Spain", "Europe"),
@@ -56,20 +56,28 @@ def main():
     print("1. Normal")
     print("2. Hard\n\n")
 
-    difficulty = int(input("Please choose difficulty: "))
+    while True:
+        try:
+            difficulty = int(input("Please choose difficulty: "))
+        except ValueError:
+            print("Please enter 1 or 2.")
+            continue
+        if difficulty in (1, 2):
+            break
+        print("Please enter 1 or 2.")
     clear()
 
-    pool = COUNTRIES_HARD if difficulty >= 2 else COUNTRIES_NORMAL
+    pool = COUNTRIES_HARD if difficulty == 2 else COUNTRIES_NORMAL
     country, region = random.choice(pool)
     wrong_guesses = 0
 
-    if difficulty < 2:
+    if difficulty == 1:
         print(f"I am thinking of a country in {region}. Good luck.")
     else:
         print("I am thinking of a country between the US and Japan. Good luck.")
 
     while True:
-        guess = input("Please enter your guess: ")
+        guess = input("Please enter your guess: ").strip()
 
         if guess.lower() != country.lower():
             wrong_guesses += 1
