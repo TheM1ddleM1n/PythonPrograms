@@ -1,13 +1,25 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
-import random
-import string
-import re
-import math
 import hashlib
+import math
+import re
+import secrets
+import string
+import tkinter as tk
+from tkinter import messagebox, ttk
+
 import requests
 
+SPECIAL_CHARS = string.punctuation
+SPECIAL_PATTERN = re.compile("[" + re.escape(SPECIAL_CHARS) + "]")
+GENERATOR_SPECIALS = "!@#$%^&*()"
+
 password_history = set()
+
+root = None
+entry_password = None
+btn_toggle = None
+meter = None
+meter_label = None
+text_output = None
 
 
 def add_to_history(password):
@@ -29,8 +41,8 @@ def password_entropy(password):
         charset += 26
     if re.search(r"[0-9]", password):
         charset += 10
-    if re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
-        charset += 32
+    if SPECIAL_PATTERN.search(password):
+        charset += len(SPECIAL_CHARS)
 
     if charset == 0:
         return 0
@@ -40,7 +52,8 @@ def password_entropy(password):
 
 def crack_time(entropy_bits):
     guesses_per_second = 1e12
-    seconds = 2**entropy_bits / guesses_per_second
+    seconds = 2 ** min(entropy_bits, 200) / guesses_per_second
+    years = seconds / (86400 * 365)
 
     if seconds < 1:
         return "Instantly"
@@ -52,9 +65,15 @@ def crack_time(entropy_bits):
         return "Hours"
     if seconds < 86400 * 30:
         return "Days"
-    if seconds < 86400 * 365:
+    if years < 1:
         return "Months"
-    return "Years"
+    if years < 1e3:
+        return "Years"
+    if years < 1e6:
+        return "Thousands of years"
+    if years < 1e9:
+        return "Millions of years"
+    return "Billions of years or more"
 
 
 def is_pwned(password):
@@ -66,7 +85,7 @@ def is_pwned(password):
         res = requests.get(url, timeout=5)
         res.raise_for_status()
         for line in res.text.splitlines():
-            h, count = line.split(":")
+            h, _count = line.split(":")
             if h == suffix:
                 return True, False
         return False, False
@@ -122,7 +141,7 @@ def check_strength():
     else:
         missing.append("a number")
 
-    if re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+    if SPECIAL_PATTERN.search(password):
         score += 1
     else:
         missing.append("a special character")
@@ -141,11 +160,11 @@ def check_strength():
     pwned, pwned_failed = is_pwned(password)
 
     if pwned_failed:
-        breach_status = "⚠️ Breach check unavailable"
+        breach_status = "Breach check unavailable"
     elif pwned:
-        breach_status = "⚠️ Found in breaches!"
+        breach_status = "Found in breaches!"
     else:
-        breach_status = "✅ Not found"
+        breach_status = "Not found"
 
     result = ""
     result += "Password Strength Check\n"
@@ -170,8 +189,16 @@ def check_strength():
 
 
 def generate_password():
-    chars = string.ascii_letters + string.digits + "!@#$%^&*()"
-    password = "".join(random.choice(chars) for _ in range(16))
+    chars = string.ascii_letters + string.digits + GENERATOR_SPECIALS
+    while True:
+        password = "".join(secrets.choice(chars) for _ in range(16))
+        if (
+            any(c.islower() for c in password)
+            and any(c.isupper() for c in password)
+            and any(c.isdigit() for c in password)
+            and any(c in GENERATOR_SPECIALS for c in password)
+        ):
+            break
 
     entry_password.delete(0, tk.END)
     entry_password.insert(0, password)
@@ -192,55 +219,64 @@ def toggle_password():
         btn_toggle.config(text="Hide")
 
 
-root = tk.Tk()
-root.title("Password Tool")
-root.geometry("500x520")
-root.resizable(False, False)
-root.configure(bg="#000000")
+def main():
+    global root, entry_password, btn_toggle, meter, meter_label, text_output
 
-style = ttk.Style()
-style.theme_use("clam")
-style.configure(
-    "TLabel", background="#000000", foreground="#00ff00", font=("Consolas", 11)
-)
-style.configure(
-    "TButton", background="#003300", foreground="#00ff00", font=("Consolas", 11)
-)
-style.map("TButton", background=[("active", "#005500")])
+    root = tk.Tk()
+    root.title("Password Tool")
+    root.geometry("500x520")
+    root.resizable(False, False)
+    root.configure(bg="#000000")
 
-label = ttk.Label(root, text="Enter Password:")
-label.pack(pady=10)
+    style = ttk.Style()
+    style.theme_use("clam")
+    style.configure(
+        "TLabel", background="#000000", foreground="#00ff00", font=("Consolas", 11)
+    )
+    style.configure(
+        "TButton", background="#003300", foreground="#00ff00", font=("Consolas", 11)
+    )
+    style.map("TButton", background=[("active", "#005500")])
 
-frame = ttk.Frame(root)
-frame.pack()
+    label = ttk.Label(root, text="Enter Password:")
+    label.pack(pady=10)
 
-entry_password = ttk.Entry(frame, width=30, show="•", font=("Consolas", 12))
-entry_password.pack(side="left", padx=5)
+    frame = ttk.Frame(root)
+    frame.pack()
 
-btn_toggle = ttk.Button(frame, text="Show", width=6, command=toggle_password)
-btn_toggle.pack(side="left")
+    entry_password = ttk.Entry(frame, width=30, show="•", font=("Consolas", 12))
+    entry_password.pack(side="left", padx=5)
 
-btn_check = ttk.Button(root, text="Check Strength", command=check_strength)
-btn_check.pack(pady=10)
+    btn_toggle = ttk.Button(frame, text="Show", width=6, command=toggle_password)
+    btn_toggle.pack(side="left")
 
-btn_generate = ttk.Button(root, text="Generate Password", command=generate_password)
-btn_generate.pack()
+    btn_check = ttk.Button(root, text="Check Strength", command=check_strength)
+    btn_check.pack(pady=10)
 
-meter_label = ttk.Label(root, text="Strength:")
-meter_label.pack(pady=5)
+    btn_generate = ttk.Button(
+        root, text="Generate Password", command=generate_password
+    )
+    btn_generate.pack()
 
-meter = ttk.Progressbar(root, length=300, maximum=6)
-meter.pack(pady=5)
+    meter_label = ttk.Label(root, text="Strength:")
+    meter_label.pack(pady=5)
 
-text_output = tk.Text(
-    root,
-    height=12,
-    width=60,
-    state="disabled",
-    bg="#001100",
-    fg="#00ff00",
-    font=("Consolas", 11),
-)
-text_output.pack(pady=10)
+    meter = ttk.Progressbar(root, length=300, maximum=6)
+    meter.pack(pady=5)
 
-root.mainloop()
+    text_output = tk.Text(
+        root,
+        height=12,
+        width=60,
+        state="disabled",
+        bg="#001100",
+        fg="#00ff00",
+        font=("Consolas", 11),
+    )
+    text_output.pack(pady=10)
+
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
