@@ -1,47 +1,56 @@
-import pygame  # Import Statement!
-import random  # Import Statement!
+import random
 
-# setting up some initial parameters
+import pygame
+
 WIDTH, HEIGHT = 600, 600
 BLOCK_SIZE = 20
-
-pygame.font.init()
-score_font = pygame.font.SysFont("poppins", 20)  # or any other font you'd like
-score = 0
-
-# color definition
-WHITE = (255, 255, 255)  # Original colors
 RED = (255, 0, 0)
-BLUE = (0, 0, 255)  # ADDED NEW COLORS - Blue, Purple, Coral!
+BLUE = (0, 0, 255)
 PURPLE = (51, 51, 255)
 CORAL = (255, 102, 102)
+TELEPORT_WALLS = True
+FPS = 12
 
-# initialize pygame
-pygame.init()
+win = None
+clock = None
+score_font = None
+game_over_font = None
 
-# setting up display
-win = pygame.display.set_mode((WIDTH, HEIGHT))
-
-# setting up clock
-clock = pygame.time.Clock()
-
-# snake and food initialization
-snake_pos = [[WIDTH // 2, HEIGHT // 2]]
+snake_pos = []
 snake_speed = [0, BLOCK_SIZE]
-
-teleport_walls = True  # set this to True to enable wall teleporting
+last_move = [0, BLOCK_SIZE]
+food_pos = [0, 0]
+score = 0
 
 
 def generate_food():
     while True:
         x = random.randint(0, (WIDTH - BLOCK_SIZE) // BLOCK_SIZE) * BLOCK_SIZE
         y = random.randint(0, (HEIGHT - BLOCK_SIZE) // BLOCK_SIZE) * BLOCK_SIZE
-        food_pos = [x, y]
-        if food_pos not in snake_pos:
-            return food_pos
+        candidate = [x, y]
+        if candidate not in snake_pos:
+            return candidate
 
 
-food_pos = generate_food()
+def reset():
+    global snake_pos, snake_speed, last_move, food_pos, score
+    snake_pos = [[WIDTH // 2, HEIGHT // 2]]
+    snake_speed = [0, BLOCK_SIZE]
+    last_move = [0, BLOCK_SIZE]
+    score = 0
+    food_pos = generate_food()
+
+
+def handle_key(key):
+    global snake_speed
+    if key == pygame.K_UP and last_move[1] != BLOCK_SIZE:
+        snake_speed = [0, -BLOCK_SIZE]
+    elif key == pygame.K_DOWN and last_move[1] != -BLOCK_SIZE:
+        snake_speed = [0, BLOCK_SIZE]
+    elif key == pygame.K_LEFT and last_move[0] != BLOCK_SIZE:
+        snake_speed = [-BLOCK_SIZE, 0]
+    elif key == pygame.K_RIGHT and last_move[0] != -BLOCK_SIZE:
+        snake_speed = [BLOCK_SIZE, 0]
 
 
 def draw_objects():
@@ -53,17 +62,16 @@ def draw_objects():
     pygame.draw.rect(
         win, RED, pygame.Rect(food_pos[0], food_pos[1], BLOCK_SIZE, BLOCK_SIZE)
     )
-    # Render the score
     score_text = score_font.render(f"Your Score: {score}", True, BLUE)
-    win.blit(score_text, (20, 20))  # draws the score on the top-left corner
+    win.blit(score_text, (20, 20))
 
 
 def update_snake():
-    global food_pos, score
+    global food_pos, score, last_move
+    last_move = list(snake_speed)
     new_head = [snake_pos[0][0] + snake_speed[0], snake_pos[0][1] + snake_speed[1]]
 
-    if teleport_walls:
-        # if the new head position is outside of the screen, wrap it to the other side
+    if TELEPORT_WALLS:
         if new_head[0] >= WIDTH:
             new_head[0] = 0
         elif new_head[0] < 0:
@@ -74,32 +82,28 @@ def update_snake():
             new_head[1] = HEIGHT - BLOCK_SIZE
 
     if new_head == food_pos:
-        food_pos = generate_food()  # generate new food
-        score += 1  # increment score when food is eaten
+        food_pos = generate_food()
+        score += 1
     else:
-        snake_pos.pop()  # remove the last element from the snake
+        snake_pos.pop()
 
-    snake_pos.insert(0, new_head)  # add the new head to the snake
+    snake_pos.insert(0, new_head)
 
 
 def game_over():
-    # game over when snake hits the boundaries or runs into itself
-    if teleport_walls:
+    if TELEPORT_WALLS:
         return snake_pos[0] in snake_pos[1:]
-    else:
-        return (
-            snake_pos[0] in snake_pos[1:]
-            or snake_pos[0][0] > WIDTH - BLOCK_SIZE
-            or snake_pos[0][0] < 0
-            or snake_pos[0][1] > HEIGHT - BLOCK_SIZE
-            or snake_pos[0][1] < 0
-        )
+    return (
+        snake_pos[0] in snake_pos[1:]
+        or snake_pos[0][0] > WIDTH - BLOCK_SIZE
+        or snake_pos[0][0] < 0
+        or snake_pos[0][1] > HEIGHT - BLOCK_SIZE
+        or snake_pos[0][1] < 0
+    )
 
 
 def game_over_screen():
-    global score
     win.fill((0, 0, 0))
-    game_over_font = pygame.font.SysFont("poppins", 50)
     game_over_text = game_over_font.render(
         f"GAME OVER! Your Final Score: {score}", True, PURPLE
     )
@@ -115,60 +119,43 @@ def game_over_screen():
     while True:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.quit()
-                return
+                return False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_r:
-                    run()  # replay the game to (bind key to r)
-                    return
-                elif event.key == pygame.K_q:
-                    pygame.quit()  # quit the game (bind key to q)
-                    return
+                    return True
+                if event.key == pygame.K_q:
+                    return False
+        clock.tick(30)
 
 
 def run():
-    global snake_speed, snake_pos, food_pos, score
-    snake_pos = [[WIDTH // 2, HEIGHT // 2]]
-    snake_speed = [0, BLOCK_SIZE]
-    food_pos = generate_food()
-    score = 0
-    running = True
-    while running:
+    reset()
+    while True:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                running = False
-            keys = pygame.key.get_pressed()
-            for key in keys:
-                if keys[pygame.K_UP]:
-                    # when UP is pressed but the snake is moving down, ignore the input.
-                    if snake_speed[1] == BLOCK_SIZE:
-                        continue
-                    snake_speed = [0, -BLOCK_SIZE]
-                if keys[pygame.K_DOWN]:
-                    # when DOWN is pressed but the snake is moving up, ignore the input.
-                    if snake_speed[1] == -BLOCK_SIZE:
-                        continue
-                    snake_speed = [0, BLOCK_SIZE]
-                if keys[pygame.K_LEFT]:
-                    # when LEFT is pressed but the snake is moving right, ignore the input.
-                    if snake_speed[0] == BLOCK_SIZE:
-                        continue
-                    snake_speed = [-BLOCK_SIZE, 0]
-                if keys[pygame.K_RIGHT]:
-                    # when RIGHT is pressed but the snake is moving left, ignore the input.
-                    if snake_speed[0] == -BLOCK_SIZE:
-                        continue
-                    snake_speed = [BLOCK_SIZE, 0]
+                return False
+            if event.type == pygame.KEYDOWN:
+                handle_key(event.key)
 
         draw_objects()
         update_snake()
         if game_over():
-            game_over_screen()
-            break
+            return game_over_screen()
         pygame.display.update()
-        clock.tick(12)  # TO set speed
-    pygame.quit()  # To quit using key Q
+        clock.tick(FPS)
+
+
+def main():
+    global win, clock, score_font, game_over_font
+    pygame.init()
+    win = pygame.display.set_mode((WIDTH, HEIGHT))
+    clock = pygame.time.Clock()
+    score_font = pygame.font.SysFont("poppins", 20)
+    game_over_font = pygame.font.SysFont("poppins", 50)
+    while run():
+        pass
+    pygame.quit()
 
 
 if __name__ == "__main__":
-    run()
+    main()
