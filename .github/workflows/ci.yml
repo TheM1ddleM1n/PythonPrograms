@@ -16,4 +16,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - run: pipx run ruff check --output-format=github
+    - run: pipx run ruff check --select E4,E7,E9,F --output-format=github
