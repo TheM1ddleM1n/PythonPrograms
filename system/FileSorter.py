@@ -1,17 +1,10 @@
-"""
-Enhanced File Sorter - Organize your messy folders!
-Usage: python FileSorter.py <folder_path> [--dry-run]
-"""
-
-import shutil
-from pathlib import Path
 import argparse
+import shutil
 from datetime import datetime
+from pathlib import Path
 
 
 class FileSorter:
-    """Smart file organizer with multiple sorting strategies."""
-
     FILE_TYPES = {
         "Images": [".png", ".jpg", ".jpeg", ".gif", ".svg", ".bmp", ".webp", ".ico"],
         "Documents": [".pdf", ".docx", ".doc", ".txt", ".md", ".rtf", ".odt"],
@@ -30,100 +23,101 @@ class FileSorter:
         self.dry_run = dry_run
         self.by_date = by_date
         self.stats = {"moved": 0, "skipped": 0, "errors": 0}
+        self.planned = set()
 
     def get_folder_for_extension(self, extension):
-        """Determine target folder based on file extension."""
         for folder, extensions in self.FILE_TYPES.items():
             if extension.lower() in extensions:
                 return folder
         return "Others"
 
     def get_date_folder(self, file_path):
-        """Get folder name based on file modification date."""
         timestamp = file_path.stat().st_mtime
         date = datetime.fromtimestamp(timestamp)
         return date.strftime("%Y-%m")
 
     def sort_files(self):
-        """Main sorting logic."""
         if not self.source_path.exists():
-            print(f"❌ Error: {self.source_path} does not exist")
+            print(f"Error: {self.source_path} does not exist")
             return
 
         if not self.source_path.is_dir():
-            print(f"❌ Error: {self.source_path} is not a directory")
+            print(f"Error: {self.source_path} is not a directory")
             return
 
-        print(f"\n{'🔍 DRY RUN MODE' if self.dry_run else '📂 SORTING FILES'}")
+        print(f"\n{'DRY RUN MODE' if self.dry_run else 'SORTING FILES'}")
         print(f"Source: {self.source_path}")
         print("=" * 60)
 
-        for item in sorted(self.source_path.iterdir()):
+        try:
+            items = sorted(self.source_path.iterdir())
+        except PermissionError:
+            print(f"Permission denied: {self.source_path}")
+            self.stats["errors"] += 1
+            self._print_summary()
+            return
+
+        for item in items:
             if item.is_file() and not item.name.startswith("."):
                 self._process_file(item)
+            else:
+                self.stats["skipped"] += 1
 
         self._print_summary()
 
     def _process_file(self, file_path):
-        """Process a single file."""
         try:
             ext = file_path.suffix
+            type_folder = self.get_folder_for_extension(ext)
 
-            # Determine target folder
             if self.by_date:
-                type_folder = self.get_folder_for_extension(ext)
-                date_folder = self.get_date_folder(file_path)
-                target_folder = self.source_path / type_folder / date_folder
+                target_folder = (
+                    self.source_path / type_folder / self.get_date_folder(file_path)
+                )
             else:
-                folder_name = self.get_folder_for_extension(ext)
-                target_folder = self.source_path / folder_name
+                target_folder = self.source_path / type_folder
 
-            # Create target path
             target_path = target_folder / file_path.name
 
-            # Handle name conflicts
             counter = 1
-            while target_path.exists() and target_path != file_path:
-                stem = file_path.stem
-                target_path = target_folder / f"{stem}_{counter}{ext}"
+            while target_path.exists() or target_path in self.planned:
+                target_path = target_folder / f"{file_path.stem}_{counter}{ext}"
                 counter += 1
 
-            # Execute or preview
+            relative_folder = target_folder.relative_to(self.source_path)
+
             if self.dry_run:
-                print(
-                    f"Would move: {file_path.name} → {target_folder.relative_to(self.source_path)}"
-                )
+                print(f"Would move: {file_path.name} -> {relative_folder}")
             else:
                 target_folder.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(file_path), str(target_path))
-                print(
-                    f"✅ Moved: {file_path.name} → {target_folder.relative_to(self.source_path)}"
-                )
+                print(f"Moved: {file_path.name} -> {relative_folder}")
 
+            self.planned.add(target_path)
             self.stats["moved"] += 1
 
         except PermissionError:
-            print(f"⚠️  Permission denied: {file_path.name}")
+            print(f"Permission denied: {file_path.name}")
             self.stats["errors"] += 1
         except Exception as e:
-            print(f"❌ Error processing {file_path.name}: {e}")
+            print(f"Error processing {file_path.name}: {e}")
             self.stats["errors"] += 1
 
     def _print_summary(self):
-        """Print sorting statistics."""
         print("\n" + "=" * 60)
-        print("📊 SUMMARY")
+        print("SUMMARY")
         print("=" * 60)
-        print(f"✅ Files moved: {self.stats['moved']}")
-        print(f"⚠️  Errors: {self.stats['errors']}")
+        print(f"Files moved: {self.stats['moved']}")
+        print(f"Skipped (folders and hidden files): {self.stats['skipped']}")
+        print(f"Errors: {self.stats['errors']}")
 
         if self.dry_run:
-            print("\n💡 Run without --dry-run to actually move files")
+            print("\nRun without --dry-run to actually move files")
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="📁 Enhanced File Sorter - Organize your messy folders!",
+        description="Enhanced File Sorter - Organize your messy folders!",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
