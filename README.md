@@ -27,8 +27,8 @@ Each Python version gets ~2 years of full bug-fix releases, then ~3 years of sec
 | Version | Age | Bug-fix Until | Latest Patch | Months Until EOL | Status |
 |---------|-----|---------------|--------------|------------------|--------|
 | 3.11 | 📅 4y 1mo | 2024-04-01 | 3.11.18 (1mo ago) | ⏳ 10mo | ![Status](https://img.shields.io/badge/Status-Migrate_Soon-orange?style=for-the-badge) |
-| 3.12 | 📅 3y 2mo | 2025-04-02 | 3.12.16 (1mo ago) | ⏳ 22mo | ![Status](https://img.shields.io/badge/Status-Migrate_Soon-orange?style=for-the-badge) |
-| 3.13 | 📅 2y 2mo | 2026-10-01 | 3.13.18 (1mo ago) | ⏳ 34mo | ![Status](https://img.shields.io/badge/Status-Migrate_Soon-orange?style=for-the-badge) |
+| 3.12 | 📅 3y 2mo | 2025-04-02 | 3.12.16 (1mo ago) | ⏳ 22mo | ![Status](https://img.shields.io/badge/Status-Security_Only-yellow?style=for-the-badge) |
+| 3.13 | 📅 2y 2mo | 2026-10-01 | 3.13.18 (1mo ago) | ⏳ 34mo | ![Status](https://img.shields.io/badge/Status-Security_Only-yellow?style=for-the-badge) |
 | 3.14 | 📅 1y 2mo | 2027-10-01 | 3.14.11 (this month) | ⏳ 46mo | ![Status](https://img.shields.io/badge/Status-Recommended-brightgreen?style=for-the-badge) |
 | 3.15 | 📅 2mo | 2028-10-09 | 3.15.3 (this month) | ⏳ 58mo | ![Status](https://img.shields.io/badge/Status-Latest-blue?style=for-the-badge) |
 
