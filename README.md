@@ -57,7 +57,7 @@ Full schedule: [devguide.python.org/versions](https://devguide.python.org/versio
 
 ## Quick Start Guide
 
-### Run Locally via command
+### Run Locally via command line
 ```bash
 # Clone the repository
 git clone https://github.com/TheM1ddleM1n/PythonPrograms.git
@@ -85,7 +85,7 @@ pip install pygame requests
 No Python installed? Or having problems running Python? No problem!
 
 Use [**Coddy**](https://coddy.tech/playground/python) to run any script directly in your browser.
-You can also use [Tkinter](https://www.online-python.com/tkinter) :D
+You can also use [Tkinter](https://www.online-python.com/tkinter) for running those with dependencies.
 
 ---
 
@@ -93,8 +93,8 @@ You can also use [Tkinter](https://www.online-python.com/tkinter) :D
 
 | Name | Role | Description |
 |------|------|-------------|
-| [**TheM1ddleM1n**](https://github.com/TheM1ddleM1n) | Creator & Owner | The mastermind behind `PythonPrograms!` |
-| [**cclauss**](https://github.com/cclauss) | PR Contributor | Python 3 wizardry & linting expertise! |
+| [**TheM1ddleM1n**](https://github.com/TheM1ddleM1n) | Creator & Owner | The mastermind behind `PythonPrograms` |
+| [**cclauss**](https://github.com/cclauss) | PR Contributor | Python 3 wizardry & linting expertise |
 | [**XXXDark303**](https://github.com/XXXDark303) | PR Contributor | Improved programs |
 | [**KevinSpek**](https://github.com/KevinSpek) | PR Contributor | Made Coddy for a run in browser experience |
 
@@ -114,7 +114,7 @@ You can also use [Tkinter](https://www.online-python.com/tkinter) :D
 
 Got ideas, issues, or improvements?
 
-Feel free to open a **PR** or **issue**, and I'll get back to you as soon as possible!
+Feel free to open a **PR** or **issue**, and I'll get back to you as soon as possible.
 
 ### How to Contribute
 1. Fork the repository
