@@ -23,6 +23,12 @@ GOLD = (255, 210, 70)
 FONT_NAMES = "segoeui,helvetica,arial,dejavusans,sans"
 SAVE_FILE = Path(__file__).resolve().parent / "snake_highscores.json"
 RESET_INDEX = 3
+MIRROR_KEYS = {
+    pygame.K_UP: pygame.K_DOWN,
+    pygame.K_DOWN: pygame.K_UP,
+    pygame.K_LEFT: pygame.K_RIGHT,
+    pygame.K_RIGHT: pygame.K_LEFT,
+}
 
 SKINS = [
     {"name": "Coral", "color": (255, 102, 102)},
@@ -76,12 +82,13 @@ MODES = [
         "time_limit": 60,
     },
     {
-        "name": "Hardcore",
-        "desc": "Solid walls, obstacles and increasing speed.",
-        "wrap": False,
-        "obstacles": 10,
-        "speedup": True,
+        "name": "Mirror",
+        "desc": "Controls are inverted. Left is right, up is down.",
+        "wrap": True,
+        "obstacles": 0,
+        "speedup": False,
         "time_limit": 0,
+        "mirror": True,
     },
 ]
 
@@ -355,6 +362,8 @@ def time_left():
 
 def handle_key(key):
     global snake_speed
+    if current().get("mirror"):
+        key = MIRROR_KEYS.get(key, key)
     if key == pygame.K_UP and last_move[1] != BLOCK_SIZE:
         snake_speed = [0, -BLOCK_SIZE]
     elif key == pygame.K_DOWN and last_move[1] != -BLOCK_SIZE:
