@@ -1,5 +1,9 @@
 import colorsys
+import json
+import math
+import os
 import random
+from pathlib import Path
 
 import pygame
 
@@ -17,6 +21,8 @@ RED = (255, 0, 0)
 CORAL = (255, 102, 102)
 GOLD = (255, 210, 70)
 FONT_NAMES = "segoeui,helvetica,arial,dejavusans,sans"
+SAVE_FILE = Path(__file__).resolve().parent / "snake_highscores.json"
+RESET_INDEX = 3
 
 SKINS = [
     {"name": "Coral", "color": (255, 102, 102)},
@@ -98,6 +104,77 @@ obstacles = []
 score = 0
 start_ticks = 0
 timed_out = False
+high_scores = {}
+previous_best = 0
+new_record = False
+scores_dirty = False
+bg_blocks = []
+toast_text = ""
+toast_until = 0
+
+
+def load_scores():
+    try:
+        with open(SAVE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {
+        str(key): value
+        for key, value in data.items()
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 0
+    }
+
+
+def save_scores():
+    temp_file = SAVE_FILE.with_suffix(".tmp")
+    try:
+        with open(temp_file, "w", encoding="utf-8") as f:
+            json.dump(high_scores, f, indent=2)
+        os.replace(temp_file, SAVE_FILE)
+        return True
+    except OSError:
+        return False
+
+
+def persist_scores():
+    global scores_dirty
+    if scores_dirty and save_scores():
+        scores_dirty = False
+
+
+def reset_scores():
+    global scores_dirty
+    if not high_scores:
+        show_toast("No scores to reset")
+        return
+    high_scores.clear()
+    scores_dirty = True
+    persist_scores()
+    show_toast("Reset, but saving failed" if scores_dirty else "High scores reset")
+
+
+def show_toast(text, duration=2200):
+    global toast_text, toast_until
+    toast_text = text
+    toast_until = pygame.time.get_ticks() + duration
+
+
+def draw_toast():
+    remaining = toast_until - pygame.time.get_ticks()
+    if remaining <= 0:
+        return
+    label = desc_font.render(toast_text, True, WHITE)
+    box = pygame.Surface(
+        (label.get_width() + 40, label.get_height() + 20), pygame.SRCALPHA
+    )
+    pygame.draw.rect(box, (35, 35, 45, 240), box.get_rect(), border_radius=12)
+    pygame.draw.rect(box, (*GOLD, 255), box.get_rect(), width=2, border_radius=12)
+    box.blit(label, (20, 10))
+    box.set_alpha(int(255 * min(1.0, remaining / 400)))
+    win.blit(box, (WIDTH // 2 - box.get_width() // 2, 16))
 
 
 def current():
@@ -106,6 +183,10 @@ def current():
 
 def current_skin():
     return SKINS[skin_index]
+
+
+def current_best():
+    return high_scores.get(current()["name"], 0)
 
 
 def rainbow_color(offset):
@@ -122,17 +203,20 @@ def segment_color(index):
 
 
 def make_font(size, bold=False):
-    return pygame.font.SysFont(FONT_NAMES, size, bold=bold)
+    path = pygame.font.match_font(FONT_NAMES, bold=bold)
+    if path:
+        return pygame.font.Font(path, size)
+    return pygame.font.SysFont(None, size, bold=bold)
 
 
 def render_shadowed(text, font, color):
     main = font.render(text, True, color)
     shadow = font.render(text, True, BLACK)
     surface = pygame.Surface(
-        (main.get_width() + 2, main.get_height() + 2), pygame.SRCALPHA
+        (main.get_width() + 6, main.get_height() + 6), pygame.SRCALPHA
     )
-    surface.blit(shadow, (2, 2))
-    surface.blit(main, (0, 0))
+    surface.blit(shadow, (3, 3))
+    surface.blit(main, (1, 1))
     return surface
 
 
@@ -142,16 +226,70 @@ def draw_text(text, font, color, top):
     return surface
 
 
+def init_background():
+    for _ in range(28):
+        bg_blocks.append(
+            [
+                random.randrange(0, WIDTH, BLOCK_SIZE),
+                random.uniform(0, HEIGHT),
+                random.uniform(0.3, 1.2),
+            ]
+        )
+
+
+def draw_background():
+    win.fill(BLACK)
+    color = tuple(int(c * 0.16) for c in segment_color(0))
+    for block in bg_blocks:
+        block[1] -= block[2]
+        if block[1] < -BLOCK_SIZE:
+            block[1] = HEIGHT
+            block[0] = random.randrange(0, WIDTH, BLOCK_SIZE)
+        pygame.draw.rect(
+            win, color, (block[0], int(block[1]), BLOCK_SIZE, BLOCK_SIZE), border_radius=4
+        )
+
+
+def draw_title():
+    ticks = pygame.time.get_ticks()
+    gap = 2
+    letters = [
+        render_shadowed(ch, title_font, segment_color(i * 3))
+        for i, ch in enumerate("SNAKE")
+    ]
+    x = WIDTH // 2 - (sum(s.get_width() for s in letters) + gap * 4) // 2
+    for i, surface in enumerate(letters):
+        win.blit(surface, (x, 66 + int(math.sin(ticks / 300 + i * 0.7) * 6)))
+        x += surface.get_width() + gap
+
+
 def button_rect(index):
-    rect = pygame.Rect(0, 0, 340, 52)
-    rect.center = (WIDTH // 2, 224 + index * 64)
+    rect = pygame.Rect(0, 0, 340, 46)
+    rect.center = (WIDTH // 2, 222 + index * 56)
     return rect
 
 
-def draw_button(rect, label, selected):
+def draw_arrows(rect, color):
+    cy = rect.centery
+    pygame.draw.polygon(
+        win,
+        color,
+        [(rect.left + 16, cy), (rect.left + 26, cy - 7), (rect.left + 26, cy + 7)],
+    )
+    pygame.draw.polygon(
+        win,
+        color,
+        [(rect.right - 16, cy), (rect.right - 26, cy - 7), (rect.right - 26, cy + 7)],
+    )
+
+
+def draw_button(rect, label, selected, arrows=False):
     if selected:
-        pygame.draw.rect(win, DARK_GRAY, rect, border_radius=8)
-        pygame.draw.rect(win, CORAL, rect, width=2, border_radius=8)
+        accent = segment_color(0)
+        pygame.draw.rect(win, DARK_GRAY, rect, border_radius=10)
+        pygame.draw.rect(win, accent, rect, width=2, border_radius=10)
+        if arrows:
+            draw_arrows(rect, accent)
         surface = option_font.render(label, True, WHITE)
     else:
         surface = option_font.render(label, True, LIGHT_GRAY)
@@ -190,12 +328,14 @@ def generate_food():
 
 def reset():
     global snake_pos, snake_speed, last_move, food_pos, obstacles
-    global score, start_ticks, timed_out
+    global score, start_ticks, timed_out, previous_best, new_record
     snake_pos = [[WIDTH // 2, HEIGHT // 2]]
     snake_speed = [0, BLOCK_SIZE]
     last_move = [0, BLOCK_SIZE]
     score = 0
     timed_out = False
+    previous_best = current_best()
+    new_record = False
     obstacles = generate_obstacles(current()["obstacles"])
     food_pos = generate_food()
     start_ticks = pygame.time.get_ticks()
@@ -242,15 +382,20 @@ def draw_objects():
     )
     score_text = render_shadowed(f"Score: {score}", hud_font, WHITE)
     win.blit(score_text, (16, 12))
+    best_color = GOLD if new_record else LIGHT_GRAY
+    best_text = render_shadowed(f"Best: {current_best()}", hud_font, best_color)
+    win.blit(best_text, (16, 46))
     mode_text = render_shadowed(current()["name"], hud_font, LIGHT_GRAY)
     win.blit(mode_text, (WIDTH - mode_text.get_width() - 16, 12))
+    pause_hint = render_shadowed("P to pause", hint_font, GRAY)
+    win.blit(pause_hint, (WIDTH - pause_hint.get_width() - 16, 46))
     if current()["time_limit"]:
         timer_text = render_shadowed(f"Time: {int(time_left()) + 1}", hud_font, GOLD)
         win.blit(timer_text, (WIDTH // 2 - timer_text.get_width() // 2, 12))
 
 
 def update_snake():
-    global food_pos, score, last_move
+    global food_pos, score, last_move, new_record, scores_dirty
     last_move = list(snake_speed)
     new_head = [snake_pos[0][0] + snake_speed[0], snake_pos[0][1] + snake_speed[1]]
 
@@ -267,6 +412,10 @@ def update_snake():
     if new_head == food_pos:
         snake_pos.insert(0, new_head)
         score += 1
+        if score > current_best():
+            high_scores[current()["name"]] = score
+            new_record = True
+            scores_dirty = True
         food_pos = generate_food()
     else:
         snake_pos.pop()
@@ -297,12 +446,15 @@ def activate(index, step=1):
     if index == 2:
         skin_index = (skin_index + step) % len(SKINS)
         return None
+    if index == RESET_INDEX:
+        return "reset"
     return "quit"
 
 
 def menu():
     selected = 0
-    option_count = 4
+    armed = False
+    option_count = 5
 
     while True:
         result = None
@@ -334,32 +486,44 @@ def menu():
                         activate(selected, 1)
                 elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
                     result = activate(selected)
+            if result == "reset":
+                result = None
+                if armed:
+                    reset_scores()
+                    armed = False
+                else:
+                    armed = True
             if result:
                 return result
+
+        if selected != RESET_INDEX:
+            armed = False
 
         labels = [
             "Start Game",
             f"Mode: {current()['name']}",
             f"Snake: {current_skin()['name']}",
+            "Confirm Reset?" if armed else "Reset Scores",
             "Quit",
         ]
 
-        win.fill(BLACK)
-        draw_text("SNAKE", title_font, CORAL, 60)
-        pygame.draw.line(win, DARK_GRAY, (150, 170), (WIDTH - 150, 170), 2)
+        draw_background()
+        draw_title()
+        pygame.draw.line(win, DARK_GRAY, (150, 176), (WIDTH - 150, 176), 2)
 
         for index, label in enumerate(labels):
-            draw_button(button_rect(index), label, index == selected)
+            draw_button(button_rect(index), label, index == selected, index in (1, 2))
         draw_skin_preview(button_rect(2))
 
-        draw_text(current()["desc"], desc_font, WHITE, 462)
-        draw_text("Click or use UP / DOWN and ENTER", hint_font, LIGHT_GRAY, 505)
+        draw_text(current()["desc"], desc_font, WHITE, 486)
+        draw_text(f"High score: {current_best()}", desc_font, GOLD, 514)
         draw_text(
-            "LEFT / RIGHT or right click changes option", hint_font, LIGHT_GRAY, 533
+            "UP/DOWN select   LEFT/RIGHT change   ENTER confirm",
+            hint_font,
+            GRAY,
+            552,
         )
-        draw_text(
-            "In game: arrow keys to move, ESC for menu", hint_font, LIGHT_GRAY, 561
-        )
+        draw_toast()
 
         pygame.display.update()
         clock.tick(30)
@@ -402,10 +566,14 @@ def game_over_screen():
                 elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
                     return results[selected]
 
-        win.fill(BLACK)
+        draw_background()
         draw_text(title, game_over_font, CORAL, 90)
         draw_text(f"Final Score: {score}", option_font, WHITE, 185)
         draw_text(f"Mode: {current()['name']}", desc_font, LIGHT_GRAY, 240)
+        if new_record:
+            draw_text("NEW HIGH SCORE!", desc_font, GOLD, 275)
+        else:
+            draw_text(f"High score: {current_best()}", desc_font, GOLD, 275)
 
         for index, rect in enumerate(rects):
             draw_button(rect, labels[index], index == selected)
@@ -417,42 +585,111 @@ def game_over_screen():
         clock.tick(30)
 
 
+def pause_screen():
+    global start_ticks
+    snapshot = win.copy()
+    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 170))
+    labels = ["Resume", "Menu", "Quit"]
+    results = ["resume", "menu", "quit"]
+    rects = []
+    for index in range(3):
+        rect = pygame.Rect(0, 0, 340, 52)
+        rect.center = (WIDTH // 2, 280 + index * 70)
+        rects.append(rect)
+    selected = 0
+    paused_at = pygame.time.get_ticks()
+    choice = None
+
+    while choice is None:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                choice = "quit"
+            elif event.type == pygame.MOUSEMOTION:
+                for index, rect in enumerate(rects):
+                    if rect.collidepoint(event.pos):
+                        selected = index
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                for index, rect in enumerate(rects):
+                    if rect.collidepoint(event.pos):
+                        choice = results[index]
+            elif event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_p, pygame.K_ESCAPE):
+                    choice = "resume"
+                elif event.key == pygame.K_m:
+                    choice = "menu"
+                elif event.key == pygame.K_q:
+                    choice = "quit"
+                elif event.key == pygame.K_UP:
+                    selected = (selected - 1) % 3
+                elif event.key == pygame.K_DOWN:
+                    selected = (selected + 1) % 3
+                elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+                    choice = results[selected]
+            if choice:
+                break
+
+        win.blit(snapshot, (0, 0))
+        win.blit(overlay, (0, 0))
+        draw_text("PAUSED", game_over_font, CORAL, 150)
+        for index, rect in enumerate(rects):
+            draw_button(rect, labels[index], index == selected)
+        draw_text("P or ESC to resume", hint_font, LIGHT_GRAY, HEIGHT - 40)
+        pygame.display.update()
+        clock.tick(30)
+
+    start_ticks += pygame.time.get_ticks() - paused_at
+    return choice
+
+
 def run():
     global timed_out
     reset()
-    while True:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                return "quit"
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    return "menu"
-                handle_key(event.key)
+    try:
+        while True:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    return "quit"
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        return "menu"
+                    if event.key == pygame.K_p:
+                        choice = pause_screen()
+                        if choice != "resume":
+                            return choice
+                        continue
+                    handle_key(event.key)
 
-        draw_objects()
-        update_snake()
-        if current()["time_limit"] and time_left() <= 0:
-            timed_out = True
-            return game_over_screen()
-        if game_over():
-            return game_over_screen()
-        pygame.display.update()
-        clock.tick(current_fps())
+            draw_objects()
+            update_snake()
+            if current()["time_limit"] and time_left() <= 0:
+                timed_out = True
+                persist_scores()
+                return game_over_screen()
+            if game_over():
+                persist_scores()
+                return game_over_screen()
+            pygame.display.update()
+            clock.tick(current_fps())
+    finally:
+        persist_scores()
 
 
 def main():
     global win, clock, hud_font, title_font, option_font
-    global desc_font, hint_font, game_over_font
+    global desc_font, hint_font, game_over_font, high_scores
     pygame.init()
     pygame.display.set_caption("Snake")
     win = pygame.display.set_mode((WIDTH, HEIGHT))
     clock = pygame.time.Clock()
     hud_font = make_font(26, bold=True)
-    title_font = make_font(88, bold=True)
-    option_font = make_font(32, bold=True)
+    title_font = make_font(80, bold=True)
+    option_font = make_font(28, bold=True)
     desc_font = make_font(22)
-    hint_font = make_font(20)
+    hint_font = make_font(18)
     game_over_font = make_font(64, bold=True)
+    high_scores = load_scores()
+    init_background()
 
     state = "menu"
     while state != "quit":
