@@ -61,10 +61,10 @@ Full schedule: [devguide.python.org/versions](https://devguide.python.org/versio
 git clone https://github.com/TheM1ddleM1n/PythonPrograms.git
 cd PythonPrograms
 
-# Run any program
+# Run Programs
 python Number/numbergame.py
 python Other\ Programs/Loops.py
-python Number/dice.py
+python system/SnakeyGame.py
 ```
 
 ### Dependencies
