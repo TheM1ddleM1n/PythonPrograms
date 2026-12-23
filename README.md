@@ -1,4 +1,4 @@
-## Welcome to **PythonPrograms**! A collection of Python scripts and experiments.
+# Welcome to **PythonPrograms**! A collection of Python scripts and experiments.
 
 ### Tech Stack & Tools
 ![Linter: Ruff](https://img.shields.io/badge/linter-ruff-purple)
