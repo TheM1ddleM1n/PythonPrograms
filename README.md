@@ -70,10 +70,18 @@ python Number/dice.py
 ### Dependencies
 Most scripts only use the standard library. A few need extra packages:
 
-| Script | Package |
-|--------|---------|
-| `system/SnakeyGame.py` | `pygame` |
-| `system/passchecker.py` | `requests` |
+| Script | Package | Notes |
+|--------|---------|-------|
+| `system/SnakeyGame.py` | `pygame` | Saves high scores to `snake_highscores.json` next to the script |
+| `system/passchecker.py` | `requests` | Also needs `tkinter` |
+
+`tkinter` ships with Python on Windows and macOS. On Debian and Ubuntu, install it with:
+
+```bash
+sudo apt install python3-tk
+```
+
+Install the packages with:
 
 ```bash
 pip install pygame requests
