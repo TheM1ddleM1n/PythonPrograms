@@ -1,9 +1,12 @@
-name: 🐍 Syntax Check
+name: Syntax Check
 on:
   push:
   pull_request:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -22,7 +25,7 @@ jobs:
           fi
         done < <(find . -name "*.py" -not -path "./.git/*" -print0)
         if [ "$FAILED" -eq 1 ]; then
-          echo "❌ One or more files have syntax errors"
+          echo "Oops! One or more files have syntax errors"
           exit 1
         fi
-        echo "✅ All Python files passed syntax check"
+        echo "Nice! All Python files passed syntax check"
