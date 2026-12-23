@@ -1,5 +1,3 @@
-# PythonPrograms
-
 ## Welcome to **PythonPrograms**! A collection of Python scripts and experiments.
 
 ### Tech Stack & Tools
