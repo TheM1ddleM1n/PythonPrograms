@@ -45,9 +45,9 @@ Full schedule: [devguide.python.org/versions](https://devguide.python.org/versio
 
 | Folder | Contents |
 |--------|----------|
-| `Number/` | Number games, calculators, dice, date and time scripts |
-| `Other Programs/` | Finance tracker, loops, strings, dictionaries, birthday and country games |
-| `system/` | File sorter, weather, web scraper, password tool, encryption tool, Snake and more |
+| `arcade/` | Number games, dice, country quiz, waiter and Snake |
+| `utilities/` | File sorter, weather, web scraper, password tool, encryption tool, finance tracker and more |
+| `exercises/` | Loops, strings, dictionaries, dates and other beginner exercises |
 | `scripts/` | Automation used by the repository (Python version table updater) |
 | `.github/` | CI workflows and Dependabot config |
 
@@ -62,9 +62,9 @@ git clone https://github.com/TheM1ddleM1n/PythonPrograms.git
 cd PythonPrograms
 
 # Run Programs
-python Number/numbergame.py
-python Other\ Programs/Loops.py
-python system/SnakeyGame.py
+python arcade/numbergame.py
+python exercises/Loops.py
+python arcade/snake/main.py
 ```
 
 ### Dependencies
@@ -72,8 +72,8 @@ Most scripts only use the standard library. A few need extra packages:
 
 | Script | Package | Notes |
 |--------|---------|-------|
-| `system/SnakeyGame.py` | `pygame` | Saves high scores to `snake_highscores.json` next to the script |
-| `system/passchecker.py` | `requests` | Also needs `tkinter` |
+| `arcade/snake/main.py` | `pygame` | Saves high scores to `snake_highscores.json` next to the script |
+| `utilities/passchecker.py` | `requests` | Also needs `tkinter` |
 
 `tkinter` ships with Python on Windows and macOS. On Debian and Ubuntu, install it with:
 
