@@ -1,19 +1,11 @@
 # Welcome to **PythonPrograms**! A collection of Python scripts and experiments.
 
-### Tech Stack & Tools
+![CI](https://github.com/TheM1ddleM1n/PythonPrograms/actions/workflows/ci.yml/badge.svg)
 ![Linter: Ruff](https://img.shields.io/badge/linter-ruff-purple)
 ![Spellcheck: Codespell](https://img.shields.io/badge/spellcheck-codespell-green)
-![CI](https://github.com/TheM1ddleM1n/PythonPrograms/actions/workflows/ci.yml/badge.svg)
 ![Dependabot](https://img.shields.io/badge/dependabot-enabled-025E8C?logo=dependabot)
 
 ---
-
-### Repository Stats
-
-![GitHub Stars](https://img.shields.io/github/stars/TheM1ddleM1n/PythonPrograms?style=social)
-![GitHub Forks](https://img.shields.io/github/forks/TheM1ddleM1n/PythonPrograms?style=social)
-![GitHub Repo Size](https://img.shields.io/github/repo-size/TheM1ddleM1n/PythonPrograms?color=blueviolet&label=Repo%20Size)
-![GitHub Commit Activity](https://img.shields.io/github/commit-activity/m/TheM1ddleM1n/PythonPrograms?color=gold)
 
 ## Python Version Lifecycle
 
@@ -103,16 +95,6 @@ You can also use [Tkinter](https://www.online-python.com/tkinter) for running th
 | [**cclauss**](https://github.com/cclauss) | PR Contributor | Python 3 wizardry & linting expertise |
 | [**XXXDark303**](https://github.com/XXXDark303) | PR Contributor | Improved programs |
 | [**KevinSpek**](https://github.com/KevinSpek) | PR Contributor | Made Coddy for a run in browser experience |
-
----
-
-## Code Quality Metrics
-
-| Metric | Status | Details |
-|--------|--------|---------|
-| **Linting** | Ruff | Error checking (syntax and undefined names) |
-| **Spell Check** | Codespell | Documentation accuracy |
-| **Dependencies** | Dependabot | Auto-updates GitHub Actions weekly |
 
 ---
 
