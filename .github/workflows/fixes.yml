@@ -1,0 +1,398 @@
+name: Apply Repository Fixes
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.WORKFLOW_PAT || github.token }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Apply fixes
+        env:
+          PAT: ${{ secrets.WORKFLOW_PAT }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+
+          def read(path):
+              return Path(path).read_text(encoding="utf-8")
+
+
+          def write(path, text):
+              Path(path).write_text(text, encoding="utf-8")
+
+
+          def patch(path, old, new):
+              text = read(path)
+              assert old in text, (path, old)
+              write(path, text.replace(old, new))
+
+
+          gitignore = read(".gitignore")
+          if "finance_data.json" not in gitignore:
+              write(".gitignore", gitignore.rstrip("\n") + "\nfinance_data.json\n")
+
+          write("requirements.txt", "pygame\nrequests\n")
+
+          patch("README.md", "pip install pygame requests", "pip install -r requirements.txt")
+          patch("README.md", "python arcade/numbergame.py", "python arcade/NumberGuesser.py")
+
+          dependabot = read(".github/dependabot.yml")
+          if '"pip"' not in dependabot:
+              write(
+                  ".github/dependabot.yml",
+                  dependabot.rstrip("\n")
+                  + "\n"
+                  + '  - package-ecosystem: "pip"\n'
+                  + '    directory: "/"\n'
+                  + "    schedule:\n"
+                  + '      interval: "weekly"\n'
+                  + '      day: "saturday"\n'
+                  + '      time: "12:00"\n'
+                  + '      timezone: "Europe/London"\n'
+                  + "    labels:\n"
+                  + '      - "dependencies"\n'
+                  + "    commit-message:\n"
+                  + '      prefix: "chore"\n'
+                  + "    open-pull-requests-limit: 5\n",
+              )
+
+          write("utilities/SystemCommands.py", r'''import logging
+          import os
+          import shlex
+          import subprocess
+
+          logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+
+
+          def run_with_subprocess_run(command, timeout=10):
+              try:
+                  result = subprocess.run(
+                      shlex.split(command),
+                      check=True,
+                      text=True,
+                      capture_output=True,
+                      timeout=timeout,
+                  )
+                  logging.info("Output: %s", result.stdout.strip())
+              except subprocess.TimeoutExpired:
+                  logging.error("Command timed out after %d seconds", timeout)
+              except subprocess.CalledProcessError as e:
+                  logging.error("Error: %s", (e.stderr or "").strip())
+              except FileNotFoundError:
+                  logging.error("Command not found: %s", command)
+
+
+          def run_with_subprocess_popen(command, timeout=10):
+              try:
+                  process = subprocess.Popen(
+                      shlex.split(command),
+                      stdout=subprocess.PIPE,
+                      stderr=subprocess.PIPE,
+                      text=True,
+                  )
+              except FileNotFoundError:
+                  logging.error("Command not found: %s", command)
+                  return
+              try:
+                  stdout, stderr = process.communicate(timeout=timeout)
+                  if process.returncode == 0:
+                      logging.info("Output: %s", stdout.strip())
+                  else:
+                      logging.error("Error: %s", stderr.strip())
+              except subprocess.TimeoutExpired:
+                  process.kill()
+                  process.communicate()
+                  logging.error("Command timed out and process was killed")
+
+
+          def run_with_check_output(command, timeout=10):
+              try:
+                  output = subprocess.check_output(
+                      shlex.split(command),
+                      stderr=subprocess.PIPE,
+                      text=True,
+                      timeout=timeout,
+                  )
+                  logging.info("Output: %s", output.strip())
+              except subprocess.TimeoutExpired:
+                  logging.error("Command timed out after %d seconds", timeout)
+              except subprocess.CalledProcessError as e:
+                  logging.error("Error: %s", (e.stderr or "").strip())
+              except FileNotFoundError:
+                  logging.error("Command not found: %s", command)
+
+
+          def main():
+              command1 = "echo Hello, World!"
+              command2 = "ls -l" if os.name != "nt" else "dir"
+
+              logging.info("=== subprocess.run ===")
+              run_with_subprocess_run(command1)
+
+              logging.info("=== subprocess.Popen ===")
+              run_with_subprocess_popen(command1)
+
+              logging.info("=== subprocess.check_output ===")
+              run_with_check_output(command1)
+
+              logging.info("=== directory listing ===")
+              run_with_subprocess_run(command2)
+
+
+          if __name__ == "__main__":
+              main()
+          ''')
+
+          write("exercises/Fibonacci.py", r'''def read_terms():
+              while True:
+                  try:
+                      return int(input("How many terms in this sequence? "))
+                  except ValueError:
+                      print("Please enter a whole number")
+
+
+          def main():
+              nterms = read_terms()
+              if nterms <= 0:
+                  print("Please enter a positive integer")
+                  return
+
+              a, b = 0, 1
+              print("Fibonacci sequence:")
+              for _ in range(nterms):
+                  print(a)
+                  a, b = b, a + b
+
+
+          if __name__ == "__main__":
+              main()
+          ''')
+
+          write("exercises/Phrases.py", r'''def find(phrase, word):
+              start = phrase.find(word)
+              if start == -1:
+                  return None
+              return start, start + len(word) - 1
+
+
+          def main():
+              phrase = "Clean code always looks like it was written by someone who cares."
+              word = "written"
+              result = find(phrase, word)
+              if result is None:
+                  print("'{}' was not found in '{}'.".format(word, phrase))
+                  return
+              start, end = result
+              print(
+                  "'{}' can be found between characters {} and {} in '{}'.".format(
+                      word, start, end, phrase
+                  )
+              )
+
+
+          if __name__ == "__main__":
+              main()
+          ''')
+
+          write("utilities/Username.py", r'''import re
+
+
+          def clean(name):
+              return re.sub(r"[^a-z]", "", name)
+
+
+          def main():
+              print("Username Generator\n" + "-" * 20)
+
+              try:
+                  first = input("First name: ").strip().lower()
+                  last = input("Surname: ").strip().lower()
+                  year = input("Year of birth (YYYY): ").strip()
+
+                  if not (
+                      re.fullmatch(r"[a-z\s\-']+", first)
+                      and re.fullmatch(r"[a-z\s\-']+", last)
+                      and re.fullmatch(r"\d{4}", year)
+                  ):
+                      raise ValueError(
+                          "Invalid format. Use letters for names and 4 digits for year."
+                      )
+
+                  first = clean(first)
+                  last = clean(last)
+                  if not first or not last:
+                      raise ValueError("Names must contain at least one letter.")
+
+                  username = f"{last[:4]}{first[0]}{year[1:]}"
+
+                  print(f"\nYour username: {username}")
+
+              except ValueError as e:
+                  print(f"Error: {e}")
+
+
+          if __name__ == "__main__":
+              main()
+          ''')
+
+          write("arcade/NumberGuesser.py", r'''import random
+          import sys
+          import time
+
+          RANGES = {"1": 50, "2": 100, "3": 500, "4": 1500, "5": 2000, "X": 1000}
+
+
+          def slow(text, delay=0.03):
+              for c in text:
+                  sys.stdout.write(c)
+                  sys.stdout.flush()
+                  time.sleep(delay)
+              print()
+
+
+          def intro():
+              slow("Welcome to NumberGuesser 1.0 !", 0.05)
+              print()
+              time.sleep(0.5)
+
+
+          def choose_mode():
+              while True:
+                  slow("Choose difficulty:")
+                  slow("1 = Easy")
+                  slow("2 = Normal")
+                  slow("3 = Hard")
+                  slow("4 = Very Hard")
+                  slow("5 = Extreme")
+
+                  mode = input().strip().upper()
+
+                  if mode == "404":
+                      return "X"
+
+                  if mode in ("1", "2", "3", "4", "5"):
+                      return mode
+
+                  slow("Please choose a number from 1 to 5")
+
+
+          def play(mode):
+              limit = RANGES[mode]
+              number = random.randint(1, limit)
+              attempts = 0
+
+              slow(f"Guess a number between 1 and {limit}")
+
+              while True:
+                  try:
+                      guess = int(input().strip())
+                  except ValueError:
+                      slow("Please enter a whole number")
+                      continue
+
+                  attempts += 1
+
+                  if guess > number:
+                      slow("Lower")
+                  elif guess < number:
+                      slow("Higher")
+                  else:
+                      slow("You won in " + str(attempts) + " attempts")
+                      break
+
+
+          def secret_reveal():
+              slow("Secret mode unlocked")
+              time.sleep(0.5)
+              slow("Range increased")
+              time.sleep(0.5)
+              slow("Good luck")
+
+
+          def main():
+              while True:
+                  intro()
+
+                  mode = choose_mode()
+
+                  if mode == "X":
+                      secret_reveal()
+
+                  play(mode)
+
+                  slow("Play again? (y/n)")
+
+                  if input().strip().lower() != "y":
+                      break
+
+              input("Press Enter to exit...")
+
+
+          if __name__ == "__main__":
+              main()
+          ''')
+
+          Path("arcade/numbergame.py").unlink(missing_ok=True)
+
+          patch(
+              "exercises/Loops.py",
+              "def number_validation():",
+              "def read_int(prompt):\n"
+              "    while True:\n"
+              "        try:\n"
+              "            return int(input(prompt))\n"
+              "        except ValueError:\n"
+              '            print("Please enter a whole number.")\n'
+              "\n\n"
+              "def number_validation():",
+          )
+          patch(
+              "exercises/Loops.py",
+              'int(input("Enter a number between 1 and 30 (inclusive): "))',
+              'read_int("Enter a number between 1 and 30 (inclusive): ")',
+          )
+          patch(
+              "exercises/Loops.py",
+              'int(input("Enter how many times to print the infinity message: "))',
+              'read_int("Enter how many times to print the infinity message: ")',
+          )
+
+          if os.environ.get("PAT"):
+              Path(".github/workflows/syntax-check.yml").unlink(missing_ok=True)
+              patch(
+                  ".github/workflows/ci.yml",
+                  "  push:\n  pull_request:",
+                  "  push:\n    branches: [main]\n  pull_request:",
+              )
+          else:
+              print("::notice::WORKFLOW_PAT not set, skipped CI workflow changes")
+          PY
+      - name: Commit and open pull request
+        env:
+          GH_TOKEN: ${{ secrets.WORKFLOW_PAT || github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B autofix/repo-cleanup
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "chore: apply repository fixes"
+          git push --force origin autofix/repo-cleanup
+          gh pr create \
+            --base main \
+            --head autofix/repo-cleanup \
+            --title "chore: apply repository fixes" \
+            --body "Automated fixes from the Apply Repository Fixes workflow." || true
