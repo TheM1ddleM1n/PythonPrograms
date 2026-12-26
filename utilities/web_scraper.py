@@ -1,7 +1,9 @@
 import html
 import json
+import sys
 import urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 
 
 def fetch(url):
@@ -25,38 +27,54 @@ def scrape_bbc(limit=10):
     return results
 
 
+def fetch_story(sid):
+    try:
+        item = json.loads(
+            fetch(f"https://hacker-news.firebaseio.com/v0/item/{sid}.json")
+        )
+    except Exception as e:
+        print(f"Skipped story {sid}: {e}", file=sys.stderr)
+        return None
+
+    if not item:
+        return None
+
+    title = html.unescape(item.get("title", "")).strip()
+    if not title:
+        return None
+
+    link = item.get("url") or f"https://news.ycombinator.com/item?id={sid}"
+    return title, link
+
+
 def scrape_hackernews(limit=10):
     raw = fetch("https://hacker-news.firebaseio.com/v0/topstories.json")
     story_ids = json.loads(raw)[:limit]
 
-    stories = []
-    for sid in story_ids:
-        try:
-            data = fetch(f"https://hacker-news.firebaseio.com/v0/item/{sid}.json")
-            item = json.loads(data)
-            title = html.unescape(item.get("title", "")).strip()
-            link = item.get("url") or f"https://news.ycombinator.com/item?id={sid}"
-            if title:
-                stories.append((title, link))
-        except Exception:
-            continue
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        stories = list(pool.map(fetch_story, story_ids))
 
-    return stories
+    results = [s for s in stories if s]
+    skipped = len(story_ids) - len(results)
+    if skipped:
+        print(f"{skipped} stories could not be loaded", file=sys.stderr)
+
+    return results
 
 
 def display(source, headlines):
-    print(f"\n 📰 {source}")
+    print(f"\n{source}")
     print("  " + "=" * 50)
     if not headlines:
-        print("Nothing came back — please check your connection")
+        print("Nothing came back, please check your connection")
         return
     for i, (title, link) in enumerate(headlines, 1):
         print(f"\n  {i}. {title}")
-        print(f"🔗 {link}")
+        print(f"  {link}")
 
 
 def main():
-    print("\n📰 WEB SCRAPER")
+    print("\nWEB SCRAPER")
     print("=" * 40)
     print("Pulls headlines from BBC and Hacker News.\n")
 
@@ -69,7 +87,7 @@ def main():
         choice = input("\nPick: ").strip()
 
         if choice == "4":
-            print("\n👋 Stay informed!")
+            print("\nStay informed!")
             break
 
         if choice not in ("1", "2", "3"):
@@ -77,13 +95,16 @@ def main():
             continue
 
         print("\nPlease wait while fetching takes place...")
-        try:
-            if choice in ("1", "3"):
-                display("BBC News", scrape_bbc())
-            if choice in ("2", "3"):
-                display("Hacker News", scrape_hackernews())
-        except Exception as e:
-            print(f"⚠️ Failed to fetch: {e}")
+        for source, scraper, wanted in (
+            ("BBC News", scrape_bbc, ("1", "3")),
+            ("Hacker News", scrape_hackernews, ("2", "3")),
+        ):
+            if choice not in wanted:
+                continue
+            try:
+                display(source, scraper())
+            except Exception as e:
+                print(f"Failed to fetch {source}: {e}")
 
         print()
 

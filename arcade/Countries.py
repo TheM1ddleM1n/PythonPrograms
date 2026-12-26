@@ -12,7 +12,6 @@ COUNTRIES_NORMAL = [
     ("Italy", "Europe"),
     ("Portugal", "Europe"),
     ("Finland", "Europe"),
-    ("Scotland", "Europe"),
 ]
 
 COUNTRIES_HARD = COUNTRIES_NORMAL + [
@@ -41,6 +40,17 @@ WON_PHRASES = [
     "Congratulations, you guessed it right!",
     "GGs, you guessed it right!",
 ]
+
+
+ALIASES = {
+    "US": {"us", "usa", "united states", "united states of america"},
+    "UK": {"uk", "united kingdom", "great britain", "britain"},
+}
+
+
+def is_match(guess, country):
+    guess = guess.strip().lower()
+    return guess == country.lower() or guess in ALIASES.get(country, set())
 
 
 def clear():
@@ -79,7 +89,7 @@ def main():
     while True:
         guess = input("Please enter your guess: ").strip()
 
-        if guess.lower() != country.lower():
+        if not is_match(guess, country):
             wrong_guesses += 1
             print(random.choice(WRONG_PHRASES))
         else:
