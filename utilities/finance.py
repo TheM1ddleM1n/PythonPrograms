@@ -1,5 +1,6 @@
 import calendar
 import json
+import os
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -41,23 +42,41 @@ class FinanceTracker:
         self.transactions: List[Dict] = []
         self.budgets: Dict[str, float] = {}
         self.monthly_income: float = 0.0
+        self.read_only = False
 
         self.load_data()
 
     def load_data(self):
-        if self.data_file.exists():
+        if not self.data_file.exists():
+            return
+        try:
+            with open(self.data_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            transactions = data.get("transactions", [])
+            budgets = data.get("budgets", {})
+            monthly_income = data.get("monthly_income", 0.0)
+        except (OSError, ValueError, AttributeError) as e:
+            backup = self.data_file.with_name(
+                f"{self.data_file.name}.corrupt-{datetime.now():%Y%m%d%H%M%S}"
+            )
             try:
-                with open(self.data_file, "r") as f:
-                    data = json.load(f)
-                    self.transactions = data.get("transactions", [])
-                    self.budgets = data.get("budgets", {})
-                    self.monthly_income = data.get("monthly_income", 0.0)
-            except Exception as e:
+                os.replace(self.data_file, backup)
+                print(f"Error loading data: {e}. Backed up to {backup.name}")
+            except OSError:
                 print(f"Error loading data: {e}")
+                self.read_only = True
+            return
+        self.transactions = transactions
+        self.budgets = budgets
+        self.monthly_income = monthly_income
 
     def save_data(self):
+        if self.read_only:
+            print("Data file could not be read or backed up; changes not saved")
+            return
+        temp_file = self.data_file.with_suffix(".tmp")
         try:
-            with open(self.data_file, "w") as f:
+            with open(temp_file, "w", encoding="utf-8") as f:
                 json.dump(
                     {
                         "transactions": self.transactions,
@@ -68,7 +87,8 @@ class FinanceTracker:
                     f,
                     indent=2,
                 )
-        except Exception as e:
+            os.replace(temp_file, self.data_file)
+        except OSError as e:
             print(f"Error saving data: {e}")
 
     def add_transaction(

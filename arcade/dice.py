@@ -210,25 +210,24 @@ class DiceGame:
 
 
 def show_main_menu() -> Optional[DiceMode]:
-    """Display main menu and get user choice."""
-    print("\n" + "=" * 50)
-    print("🎲 DICE GAME COLLECTION")
-    print("=" * 50)
-    print("1. Simple Dice Roller")
-    print("2. ASCII Dice Display")
-    print("3. Dice Guessing Game")
-    print("4. Exit")
-    print("=" * 50)
+    while True:
+        print("\n" + "=" * 50)
+        print("🎲 DICE GAME COLLECTION")
+        print("=" * 50)
+        print("1. Simple Dice Roller")
+        print("2. ASCII Dice Display")
+        print("3. Dice Guessing Game")
+        print("4. Exit")
+        print("=" * 50)
 
-    choice = input("Enter choice (1-4): ").strip()
+        choice = input("Enter choice (1-4): ").strip()
 
-    if choice == "4":
-        return None
-    if choice in {"1", "2", "3"}:
-        return DiceMode(choice)
+        if choice == "4":
+            return None
+        if choice in {"1", "2", "3"}:
+            return DiceMode(choice)
 
-    print("❌ Invalid choice. Please enter 1-4.")
-    return show_main_menu()
+        print("❌ Invalid choice. Please enter 1-4.")
 
 
 def main():

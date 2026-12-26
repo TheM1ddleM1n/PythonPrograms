@@ -1,3 +1,6 @@
+import getpass
+
+
 def read_int(prompt):
     while True:
         try:
@@ -15,13 +18,13 @@ def number_validation():
 
 
 def password_verification():
-    password1 = input("Choose a new password: ")
-    password2 = input("Please re-enter to verify: ")
+    password1 = getpass.getpass("Choose a new password: ")
+    password2 = getpass.getpass("Please re-enter to verify: ")
 
     while password1 != password2:
         print("Passwords do not match, please try again.")
-        password1 = input("Choose a new password: ")
-        password2 = input("Please re-enter to verify: ")
+        password1 = getpass.getpass("Choose a new password: ")
+        password2 = getpass.getpass("Please re-enter to verify: ")
 
     print("Password was set successfully!")
 

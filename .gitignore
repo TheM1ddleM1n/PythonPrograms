@@ -2,3 +2,4 @@ snake_highscores.json
 __pycache__/
 *.tmp
 finance_data.json
+finance_data.json.corrupt-*
