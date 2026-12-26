@@ -16,6 +16,7 @@ jobs:
         run: |
           python - <<'PY'
           import re
+          import textwrap
           from pathlib import Path
 
 
@@ -48,7 +49,7 @@ jobs:
               "        self.monthly_income: float = 0.0\n        self.read_only = False\n\n        self.load_data()",
           )
 
-          new_methods = r'''    def load_data(self):
+          methods = r'''def load_data(self):
               if not self.data_file.exists():
                   return
               try:
@@ -72,6 +73,7 @@ jobs:
               self.budgets = budgets
               self.monthly_income = monthly_income
 
+
           def save_data(self):
               if self.read_only:
                   print("Data file could not be read or backed up; changes not saved")
@@ -92,13 +94,12 @@ jobs:
                   os.replace(temp_file, self.data_file)
               except OSError as e:
                   print(f"Error saving data: {e}")
-
           '''
-          new_methods = new_methods.replace("\n    ", "\n    ")
+          methods = textwrap.indent(methods.replace("\n\n\n", "\n\n"), "    ") + "\n"
           text = read(path)
           pattern = re.compile(r"    def load_data\(self\):.*?(?=    def add_transaction\()", re.DOTALL)
           assert pattern.search(text)
-          write(path, pattern.sub(lambda m: new_methods, text, count=1))
+          write(path, pattern.sub(lambda m: methods, text, count=1))
 
           write("utilities/web_scraper.py", r'''import html
           import json
