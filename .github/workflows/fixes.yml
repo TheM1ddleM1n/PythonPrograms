@@ -15,6 +15,7 @@ jobs:
       - name: Apply fixes
         run: |
           python - <<'PY'
+          import re
           from pathlib import Path
 
 
@@ -29,7 +30,7 @@ jobs:
           def patch(path, old, new):
               text = read(path)
               assert old in text, (path, old)
-              write(path, text.replace(old, new))
+              write(path, text.replace(old, new, 1))
 
 
           gitignore = read(".gitignore")
@@ -46,70 +47,58 @@ jobs:
               "        self.monthly_income: float = 0.0\n\n        self.load_data()",
               "        self.monthly_income: float = 0.0\n        self.read_only = False\n\n        self.load_data()",
           )
-          patch(
-              path,
-              'with open(self.data_file, "r") as f:',
-              'with open(self.data_file, "r", encoding="utf-8") as f:',
-          )
-          patch(
-              path,
-              '''            except Exception as e:
-                          print(f"Error loading data: {e}")'''.replace(
-                  "                          print", "                print"
-              ),
-              '''            except (OSError, ValueError, AttributeError) as e:
-                      backup = self.data_file.with_name(
-                          f"{self.data_file.name}.corrupt-{datetime.now():%Y%m%d%H%M%S}"
+
+          new_methods = r'''    def load_data(self):
+              if not self.data_file.exists():
+                  return
+              try:
+                  with open(self.data_file, "r", encoding="utf-8") as f:
+                      data = json.load(f)
+                  transactions = data.get("transactions", [])
+                  budgets = data.get("budgets", {})
+                  monthly_income = data.get("monthly_income", 0.0)
+              except (OSError, ValueError, AttributeError) as e:
+                  backup = self.data_file.with_name(
+                      f"{self.data_file.name}.corrupt-{datetime.now():%Y%m%d%H%M%S}"
+                  )
+                  try:
+                      os.replace(self.data_file, backup)
+                      print(f"Error loading data: {e}. Backed up to {backup.name}")
+                  except OSError:
+                      print(f"Error loading data: {e}")
+                      self.read_only = True
+                  return
+              self.transactions = transactions
+              self.budgets = budgets
+              self.monthly_income = monthly_income
+
+          def save_data(self):
+              if self.read_only:
+                  print("Data file could not be read or backed up; changes not saved")
+                  return
+              temp_file = self.data_file.with_suffix(".tmp")
+              try:
+                  with open(temp_file, "w", encoding="utf-8") as f:
+                      json.dump(
+                          {
+                              "transactions": self.transactions,
+                              "budgets": self.budgets,
+                              "monthly_income": self.monthly_income,
+                              "last_updated": datetime.now().isoformat(),
+                          },
+                          f,
+                          indent=2,
                       )
-                      try:
-                          os.replace(self.data_file, backup)
-                          print(f"Error loading data: {e}. Backed up to {backup.name}")
-                      except OSError:
-                          print(f"Error loading data: {e}")
-                          self.read_only = True''',
-          )
-          patch(
-              path,
-              '''    def save_data(self):
-                  try:
-                      with open(self.data_file, "w") as f:
-                          json.dump(
-                              {
-                                  "transactions": self.transactions,
-                                  "budgets": self.budgets,
-                                  "monthly_income": self.monthly_income,
-                                  "last_updated": datetime.now().isoformat(),
-                              },
-                              f,
-                              indent=2,
-                          )
-                  except Exception as e:
-                      print(f"Error saving data: {e}")'''.replace(
-                  "\n            ", "\n        "
-              ).replace("    def save_data", "    def save_data", 1),
-              '''    def save_data(self):
-                  if self.read_only:
-                      print("Data file could not be read or backed up; changes not saved")
-                      return
-                  temp_file = self.data_file.with_suffix(".tmp")
-                  try:
-                      with open(temp_file, "w", encoding="utf-8") as f:
-                          json.dump(
-                              {
-                                  "transactions": self.transactions,
-                                  "budgets": self.budgets,
-                                  "monthly_income": self.monthly_income,
-                                  "last_updated": datetime.now().isoformat(),
-                              },
-                              f,
-                              indent=2,
-                          )
-                      os.replace(temp_file, self.data_file)
-                  except OSError as e:
-                      print(f"Error saving data: {e}")'''.replace(
-                  "\n            ", "\n        "
-              ),
-          )
+                  os.replace(temp_file, self.data_file)
+              except OSError as e:
+                  print(f"Error saving data: {e}")
+
+          '''
+          new_methods = new_methods.replace("\n    ", "\n    ")
+          text = read(path)
+          pattern = re.compile(r"    def load_data\(self\):.*?(?=    def add_transaction\()", re.DOTALL)
+          assert pattern.search(text)
+          write(path, pattern.sub(lambda m: new_methods, text, count=1))
 
           write("utilities/web_scraper.py", r'''import html
           import json
@@ -238,13 +227,11 @@ jobs:
           )
           write("exercises/Loops.py", loops)
 
-          import re
-
           dice = read("arcade/dice.py")
-          pattern = re.compile(
+          dice_pattern = re.compile(
               r"def show_main_menu\(\).*?return show_main_menu\(\)\n", re.DOTALL
           )
-          assert pattern.search(dice)
+          assert dice_pattern.search(dice)
           new_menu = (
               "def show_main_menu() -> Optional[DiceMode]:\n"
               "    while True:\n"
@@ -266,25 +253,22 @@ jobs:
               "\n"
               '        print("\u274c Invalid choice. Please enter 1-4.")\n'
           )
-          write("arcade/dice.py", pattern.sub(lambda m: new_menu, dice))
+          write("arcade/dice.py", dice_pattern.sub(lambda m: new_menu, dice, count=1))
 
           patch("arcade/Countries.py", '    ("Scotland", "Europe"),\n', "")
           patch(
               "arcade/Countries.py",
               "def clear():\n",
-              '''ALIASES = {
-              "US": {"us", "usa", "united states", "united states of america"},
-              "UK": {"uk", "united kingdom", "great britain", "britain"},
-          }
-
-
-          def is_match(guess, country):
-              guess = guess.strip().lower()
-              return guess == country.lower() or guess in ALIASES.get(country, set())
-
-
-          def clear():
-          '''.replace("\n    ", "\n    "),
+              'ALIASES = {\n'
+              '    "US": {"us", "usa", "united states", "united states of america"},\n'
+              '    "UK": {"uk", "united kingdom", "great britain", "britain"},\n'
+              "}\n"
+              "\n\n"
+              "def is_match(guess, country):\n"
+              "    guess = guess.strip().lower()\n"
+              "    return guess == country.lower() or guess in ALIASES.get(country, set())\n"
+              "\n\n"
+              "def clear():\n",
           )
           patch(
               "arcade/Countries.py",
