@@ -1,16 +1,23 @@
-nterms = int(input("How many terms in this sequence? "))
-n1, n2 = 0, 1
-count = 0
-if nterms <= 0:
-    print("Please enter a positive integer")
-elif nterms == 1:
-    print("Fibonacci sequence upto", nterms, ":")
-    print(n1)
-else:
+def read_terms():
+    while True:
+        try:
+            return int(input("How many terms in this sequence? "))
+        except ValueError:
+            print("Please enter a whole number")
+
+
+def main():
+    nterms = read_terms()
+    if nterms <= 0:
+        print("Please enter a positive integer")
+        return
+
+    a, b = 0, 1
     print("Fibonacci sequence:")
-    while count < nterms:
-        print(n1)
-        nth = n1 + n2
-        n1 = n2
-        n2 = nth
-        count += 1
+    for _ in range(nterms):
+        print(a)
+        a, b = b, a + b
+
+
+if __name__ == "__main__":
+    main()
