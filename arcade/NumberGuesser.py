@@ -2,26 +2,15 @@ import random
 import sys
 import time
 
+RANGES = {"1": 50, "2": 100, "3": 500, "4": 1500, "5": 2000, "X": 1000}
+
+
 def slow(text, delay=0.03):
     for c in text:
         sys.stdout.write(c)
         sys.stdout.flush()
         time.sleep(delay)
     print()
-
-
-def pick_number(mode):
-    if mode == "1":
-        return random.randint(1, 50)
-
-    if mode == "2":
-        return random.randint(1, 100)
-
-    if mode == "3":
-        return random.randint(1, 500)
-
-    if mode == "X":
-        return random.randint(1, 1000)
 
 
 def intro():
@@ -31,43 +20,45 @@ def intro():
 
 
 def choose_mode():
-    slow("Choose difficulty:")
-    slow("1 = Easy")
-    slow("2 = Normal")
-    slow("3 = Hard")
+    while True:
+        slow("Choose difficulty:")
+        slow("1 = Easy")
+        slow("2 = Normal")
+        slow("3 = Hard")
+        slow("4 = Very Hard")
+        slow("5 = Extreme")
 
-    mode = input().strip().upper()
+        mode = input().strip().upper()
 
-    if mode == "404":
-        return "X"
+        if mode == "404":
+            return "X"
 
-    if mode in ("1", "2", "3"):
-        return mode
+        if mode in ("1", "2", "3", "4", "5"):
+            return mode
 
-    return choose_mode()
+        slow("Please choose a number from 1 to 5")
 
 
 def play(mode):
-    number = pick_number(mode)
+    limit = RANGES[mode]
+    number = random.randint(1, limit)
     attempts = 0
 
-    slow("Guess the number")
+    slow(f"Guess a number between 1 and {limit}")
 
     while True:
-        guess = input().strip()
-
-        if not guess.isdigit():
+        try:
+            guess = int(input().strip())
+        except ValueError:
+            slow("Please enter a whole number")
             continue
 
-        guess = int(guess)
         attempts += 1
 
         if guess > number:
             slow("Lower")
-
         elif guess < number:
             slow("Higher")
-
         else:
             slow("You won in " + str(attempts) + " attempts")
             break
@@ -81,18 +72,24 @@ def secret_reveal():
     slow("Good luck")
 
 
-while True:
-    intro()
+def main():
+    while True:
+        intro()
 
-    mode = choose_mode()
+        mode = choose_mode()
 
-    if mode == "X":
-        secret_reveal()
+        if mode == "X":
+            secret_reveal()
 
-    play(mode)
+        play(mode)
 
-    slow("Play again? (y/n)")
+        slow("Play again? (y/n)")
 
-    if input().strip().lower() != "y":
-        break
-input()
+        if input().strip().lower() != "y":
+            break
+
+    input("Press Enter to exit...")
+
+
+if __name__ == "__main__":
+    main()

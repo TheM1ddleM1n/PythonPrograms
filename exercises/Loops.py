@@ -1,8 +1,16 @@
+def read_int(prompt):
+    while True:
+        try:
+            return int(input(prompt))
+        except ValueError:
+            print("Please enter a whole number.")
+
+
 def number_validation():
-    number = int(input("Enter a number between 1 and 30 (inclusive): "))
+    number = read_int("Enter a number between 1 and 30 (inclusive): ")
     while number < 1 or number > 30:
         print("Invalid!")
-        number = int(input("Enter a number between 1 and 30 (inclusive): "))
+        number = read_int("Enter a number between 1 and 30 (inclusive): ")
     print("Thank you that was correct!")
 
 
@@ -37,7 +45,7 @@ def print_sentence_chars():
 
 
 def to_infinity():
-    max_count = int(input("Enter how many times to print the infinity message: "))
+    max_count = read_int("Enter how many times to print the infinity message: ")
     x = 1
     while x <= max_count:
         print(f"To infinity and beyond! We are getting close, on {x} now!")

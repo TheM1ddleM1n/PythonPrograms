@@ -54,7 +54,7 @@ git clone https://github.com/TheM1ddleM1n/PythonPrograms.git
 cd PythonPrograms
 
 # Run Programs
-python arcade/numbergame.py
+python arcade/NumberGuesser.py
 python exercises/Loops.py
 python arcade/snake/main.py
 ```
@@ -76,7 +76,7 @@ sudo apt install python3-tk
 Install the packages with:
 
 ```bash
-pip install pygame requests
+pip install -r requirements.txt
 ```
 
 ### Run in Browser
